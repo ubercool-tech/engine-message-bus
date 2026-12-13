@@ -6,6 +6,7 @@ namespace Engine\RuntimeBus;
 
 use Engine\Core\Collection\Exception\CollectionIntegrityException;
 use Engine\Core\Collection\Exception\CollectionTypeException;
+use Engine\Database\Exception\CoreDatabaseException;
 use Engine\RuntimeBus\Contract\Message\RuntimeBusMessageInterface;
 use Engine\RuntimeBus\Contract\Registry\RuntimeBusChannelRegistryInterface;
 use Engine\RuntimeBus\Contract\RuntimeBusInterface;
@@ -47,15 +48,24 @@ class EngineRuntimeBus implements RuntimeBusInterface
     }
 
     /**
-     * @throws CollectionTypeException
+     * @throws CollectionTypeException|CoreDatabaseException
+     * @throws CollectionIntegrityException
      */
     public function consume(
         ?RuntimeBusConsumeCriteria $criteria = null,
     ): RuntimeBusDispatchedMessageInterfaceCollection
     {
+        $particularChannel = null;
+        if ($criteria?->channelName !== null) {
+            $particularChannel = $this->channelRegistry->getByChannelName($criteria->channelName);
+        }
+        $channels = $particularChannel === null
+            ? $this->channelRegistry->getAll()
+            : new RuntimeBusChannelInterfaceCollection($particularChannel);
+
         $consumedMessages = new RuntimeBusDispatchedMessageInterfaceCollection();
 
-        foreach ($this->channelRegistry->getAll() as $channel) {
+        foreach ($channels as $channel) {
             $consumedMessages = $consumedMessages->mergeWith(
                 $channel->consume($criteria),
             );

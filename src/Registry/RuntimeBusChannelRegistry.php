@@ -81,6 +81,11 @@ class RuntimeBusChannelRegistry implements RuntimeBusChannelRegistryInterface
         return new RuntimeBusChannelInterfaceCollection(...$channels);
     }
 
+    public function getByChannelName(string $channel): ?RuntimeBusChannelInterface
+    {
+        return $this->channelCollection->getElementBy('name', $channel);
+    }
+
     public function getAll(): RuntimeBusChannelInterfaceCollection
     {
         return $this->channelCollection;
